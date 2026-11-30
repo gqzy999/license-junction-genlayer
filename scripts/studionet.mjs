@@ -38,6 +38,16 @@ export function lab(sourceFile, constructorArgs = []) {
   }
   async function tx(label, method, args, verify, {actor=owner, expectedError}={}) {
     let step=evidence.steps[label]
+    if (step?.expectedError !== undefined) {
+      assert.equal(step.expectedError,expectedError,'Expected error differs from recorded evidence')
+    } else if (step && expectedError !== undefined) {
+      if (step.verified) {
+        assert.equal(step.execution,'ERROR')
+        assert.ok(String(step.error).includes(expectedError),'Recorded error does not match expectation')
+      }
+      step.expectedError=expectedError
+      save()
+    }
     if (step?.verified) return step.readback
     if (!step) {
       await checkNetwork(reader)
@@ -52,7 +62,7 @@ export function lab(sourceFile, constructorArgs = []) {
       }
       assert(BigInt(await reader.getBalance({address:actor.checksum})) >= feeValue,'Test balance is insufficient')
       const fees={distribution,feeValue}
-      evidence.steps[label]=step={method,args,sender:actor.address,feeDeposit:feeValue.toString(),hash:null}
+      evidence.steps[label]=step={method,args,sender:actor.address,feeDeposit:feeValue.toString(),hash:null,expectedError}
       save()
       step.hash=method==='deploy'
         ? await actor.client.deployContract({code:source,args:constructorArgs,leaderOnly:false,fees})

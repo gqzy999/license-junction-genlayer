@@ -7,7 +7,8 @@ import {installTransport,leader} from '../transport.js'
 
 installTransport()
 const client=createClient({chain:studionet})
-const evidence=JSON.parse(readFileSync('evidence/studionet.json','utf8'))
+const path=process.env.STUDIO_EVIDENCE_PATH ?? 'evidence/studionet.json'
+const evidence=JSON.parse(readFileSync(path,'utf8'))
 assert.equal(Number(await client.getChainId()),61999)
 const source=readFileSync(evidence.sourceFile)
 assert.equal(createHash('sha256').update(source).digest('hex'),evidence.sourceSha256)
@@ -18,7 +19,11 @@ for(const [label,step] of Object.entries(evidence.steps)){
   assert.equal(receipt.result_name,'MAJORITY_AGREE',label)
   assert.equal(receipt.from_address.toLowerCase(),step.sender,label)
   assert.equal(leader(receipt)?.execution_result,step.execution,label)
-  if(step.expectedError) assert.ok(JSON.stringify(leader(receipt).result).includes(step.expectedError),label)
+  if(step.execution==='ERROR' || step.expectedError!==undefined){
+    assert.equal(step.execution,'ERROR',label)
+    assert.ok(typeof step.expectedError==='string' && step.expectedError.length>0,label+' requires expectedError')
+    assert.ok(JSON.stringify(leader(receipt).result)?.includes(step.expectedError),label+' error reason mismatch')
+  }
   if(label==='deployment') assert.equal(receipt.data.contract_address.toLowerCase(),evidence.address.toLowerCase())
   console.log(label,receipt.statusName,step.execution,step.hash)
 }

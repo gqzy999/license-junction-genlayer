@@ -27,6 +27,8 @@ npm run verify:live
 
 The live runner targets only Stable Studionet (61999). It uses temporary wallets funded by the official faucet, signs with zero application value and pays the quoted consensus deposit in test GEN. The read-only verification command checks recorded receipts, deployed source bytes and final contract snapshots.
 
+The read-only verifier defaults to `evidence/studionet.json`. To verify another evidence file with the same schema, run `STUDIO_EVIDENCE_PATH=/path/to/studionet.json npm run verify:live`. For expected failures, the live runner records `expectedError` alongside the observed error. The verifier checks the expected reason against the finalized chain receipt.
+
 ## Stable Studionet evidence
 
 Contract: [0x4efe46cd4004E9aa7B75D2356E5Ad03099d5CE36](https://explorer-studio.genlayer.com/address/0x4efe46cd4004E9aa7B75D2356E5Ad03099d5CE36)
